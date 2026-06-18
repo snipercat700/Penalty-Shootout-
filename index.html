@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Cup Penalty Shootout Hero</title>
+    <style>
+        :root {
+            --primary-gold: #f4ca16;
+            --wc-green: #008751;
+            --wc-blue: #00529b;
+            --stadium-grass: #228b22;
+            --dark-bg: #111;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            border: 4px solid var(--primary-gold);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 30px rgba(244, 202, 22, 0.3);
+        }
+
+        .screen {
+            display: none;
+            padding: 25px;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--primary-gold);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #e0e0e0;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid var(--primary-gold);
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .nation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            border: 2px solid rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .nation-card {
+            padding: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+            border: 2px solid transparent;
+        }
+
+        .nation-card:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .nation-card.selected {
+            background: var(--wc-blue);
+            border-color: var(--primary-gold);
+            font-weight: bold;
+        }
+
+        .radio-group {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 25px;
+        }
+
+        .radio-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+
+        .radio-btn.selected {
+            background: var(--wc-green);
+            border-color: var(--primary-gold);
+        }
+
+        .btn {
+            background: linear-gradient(180deg, var(--primary-gold), #c9a007);
+            color: #111;
+            padding: 15px 40px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(244, 202, 22, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        #game-canvas {
+            background: #27ae60;
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 500px;
+            border-bottom: 4px solid var(--primary-gold);
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 15px 25px;
+            background: rgba(0,0,0,0.6);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .hud-item span {
+            color: var(--primary-gold);
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            max-width: 500px;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .leaderboard-table th, .leaderboard-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .leaderboard-table th {
+            background: var(--wc-blue);
+            color: var(--primary-gold);
+        }
+
+        .leaderboard-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        #controls-hint {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .jersey-preview {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            vertical-align: middle;
+            margin-right: 8px;
+            border: 2px solid #fff;
+        }
+
+        #whistle-alert {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(244, 202, 22, 0.9);
+            color: #000;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.8rem;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            text-transform: uppercase;
+        }
+
+        #whistle-alert.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="whistle-alert">Let's Shoot!  whistle;</div>
+
+        <div id="menu-screen" class="screen active">
+            <h1>World Cup Penalty Shootout</h1>
+            
+            <div class="form-group">
+                <label for="player-name">Striker Name</label>
+                <input type="text" id="player-name" placeholder="Enter your name" maxlength="12" value="Striker 1">
+            </div>
+
+            <label style="width: 100%; max-width: 400px; text-align: left;">Select Your World Cup Nation</label>
+            <div class="nation-grid" id="nation-selector"></div>
+
+            <label>Match Difficulty Level</label>
+            <div class="radio-group">
+                <div class="radio-btn selected" data-diff="easy">Group Stage (Easy)</div>
+                <div class="radio-btn" data-diff="medium">Knockouts (Medium)</div>
+                <div class="radio-btn" data-diff="hard">World Cup Final (Hard)</div>
+            </div>
+
+            <button class="btn" id="start-btn">Enter Tournament</button>
+        </div>
+
+        <div id="game-screen" class="screen" style="padding: 0;">
+            <div class="hud">
+                <div class="hud-item">Nation: <span id="hud-nation">-</span></div>
+                <div class="hud-item">Difficulty: <span id="hud-diff">-</span></div>
+                <div class="hud-item">Score: <span id="hud-score">0</span></div>
+            </div>
+            <canvas id="game-canvas" width="800" height="450"></canvas>
+            <div style="padding: 15px; width: 100%; display: flex; flex-direction: column; align-items: center; background: rgba(0,0,0,0.2);">
+                <button class="btn" id="shoot-btn">SHOOT! (Press Enter)</button>
+                <p id="controls-hint">Desktop: Press Enter to lock target and shoot. Mobile: Swipe across the screen towards the goal!</p>
+            </div>
+        </div>
+
+        <div id="gameover-screen" class="screen">
+            <h1 style="color: #ff3333;">Game Over!</h1>
+            <p id="final-status-text" style="font-size: 1.2rem; margin-bottom: 15px;"></p>
+            <h3>Final Unbeaten Streak: <span id="final-score" style="color: var(--primary-gold); font-size: 2rem;">0</span></h3>
+            
+            <h2 style="margin-top: 25px; color: var(--primary-gold);">Tournament Leaderboard</h2>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Nation</th>
+                        <th>Difficulty</th>
+                        <th>Top Score</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+
+            <button class="btn" id="retry-btn">Play Next Match</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 50 REAL WORLD CUP NATIONS WITH CUSTOM THEMED TEAM JERSEY COLORS ---
+        const NATIONS = [
+            { name: 'Argentina', primary: '#74ACDF', secondary: '#FFFFFF' },
+            { name: 'Australia', primary: '#FFCD00', secondary: '#008751' },
+            { name: 'Algeria', primary: '#FFFFFF', secondary: '#008751' },
+            { name: 'Belgium', primary: '#E30613', secondary: '#000000' },
+            { name: 'Brazil', primary: '#FEDF00', secondary: '#009739' },
+            { name: 'Cameroon', primary: '#007A5E', secondary: '#CE1126' },
+            { name: 'Canada', primary: '#FF0000', secondary: '#FFFFFF' },
+            { name: 'Chile', primary: '#CE1126', secondary: '#0039A6' },
+            { name: 'Colombia', primary: '#FCD116', secondary: '#003893' },
+            { name: 'Costa Rica', primary: '#D21034', secondary: '#002B7F' },
+            { name: 'Croatia', primary: '#FF0000', secondary: '#FFFFFF' },
+            { name: 'Denmark', primary: '#C60C30', secondary: '#FFFFFF' },
+            { name: 'Ecuador', primary: '#FFDD00', secondary: '#032B80' },
+            { name: 'Egypt', primary: '#CE1126', secondary: '#000000' },
+            { name: 'England', primary: '#FFFFFF', secondary: '#CE1126' },
+            { name: 'France', primary: '#002395', secondary: '#FFFFFF' },
+            { name: 'Germany', primary: '#FFFFFF', secondary: '#000000' },
+            { name: 'Ghana', primary: '#FFFFFF', secondary: '#GH4126' },
+            { name: 'Iran', primary: '#FFFFFF', secondary: '#239F40' },
+            { name: 'Ireland', primary: '#009A44', secondary: '#FF883E' },
+            { name: 'Italy', primary: '#0066BC', secondary: '#FFFFFF' },
+            { name: 'Ivory Coast', primary: '#F77F00', secondary: '#FFFFFF' },
+            { name: 'Jamaica', primary: '#00A86B', secondary: '#FED10C' },
+            { name: 'Japan', primary: '#00008B', secondary: '#FFFFFF' },
+            { name: 'Mexico', primary: '#006847', secondary: '#FFFFFF' },
+            { name: 'Morocco', primary: '#C1272D', secondary: '#006233' },
+            { name: 'Netherlands', primary: '#21468B', secondary: '#FF4F00' },
+            { name: 'New Zealand', primary: '#000000', secondary: '#FFFFFF' },
+            { name: 'Nigeria', primary: '#008751', secondary: '#FFFFFF' },
+            { name: 'Panama', primary: '#DA121A', secondary: '#0F47AF' },
+            { name: 'Peru', primary: '#D91414', secondary: '#FFFFFF' },
+            { name: 'Poland', primary: '#FFFFFF', secondary: '#DC143C' },
+            { name: 'Portugal', primary: '#E4252B', secondary: '#126A3A' },
+            { name: 'Qatar', primary: '#8A1538', secondary: '#FFFFFF' },
+            { name: 'Saudi Arabia', primary: '#006C35', secondary: '#FFFFFF' },
+            { name: 'Scotland', primary: '#002B67', secondary: '#FFFFFF' },
+            { name: 'Senegal', primary: '#FFFFFF', secondary: '#009543' },
+            { name: 'South Africa', primary: '#007A4D', secondary: '#FFB612' },
+            { name: 'South Korea', primary: '#CD2E3A', secondary: '#0047A0' },
+            { name: 'Spain', primary: '#C60B1E', secondary: '#FFC600' },
+            { name: 'Sweden', primary: '#006AA7', secondary: '#FECC00' },
+            { name: 'Switzerland', primary: '#D52B1E', secondary: '#FFFFFF' },
+            { name: 'Tunisia', primary: '#E70013', secondary: '#FFFFFF' },
+            { name: 'Turkey', primary: '#E30A17', secondary: '#FFFFFF' },
+            { name: 'UAE', primary: '#FF0000', secondary: '#00732F' },
+            { name: 'Ukraine', primary: '#0057B7', secondary: '#FFD700' },
+            { name: 'Uruguay', primary: '#55B3EA', secondary: '#FFFFFF' },
+            { name: 'USA', primary: '#1D2A44', secondary: '#B22234' },
+            { name: 'Wales', primary: '#AE2630', secondary: '#00AD68' }
+        ];
+
+        // --- GAME SYSTEM CONFIG & STATE ---
+        let selectedNation = NATIONS[0];
+        let selectedDifficulty = 'easy';
+        let currentScore = 0;
+        let gameState = 'MENU'; // MENU, READY_TO_SHOOT, AIMING, BALL_IN_FLIGHT, RESULT, GAMEOVER
+        let nameInput = "Striker 1";
+
+        // Setup HTML Elements
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const whistleAlert = document.getElementById('whistle-alert');
+
+        // Aim Indicator Properties
+        let aimAngle = 0;
+        let aimSpeed = 0.04;
+        let aimDirection = 1;
+
+        // Entities physics/positions
+        let ball = { x: 400, y: 390, radius: 15, targetX: 400, targetY: 150, currentY: 390, currentX: 400, speed: 12, progress: 0 };
+        let goalkeeper = { x: 400, y: 160, width: 45, height: 75, baseX: 400, baseY: 160, targetX: 400, targetY: 160, state: 'IDLE' };
+        
+        // Goal Area Geometrics
+        const goalTop = 100;
+        const goalLeft = 180;
+        const goalWidth = 440;
+        const goalHeight = 140;
+
+        // Web Audio Procedural Synth Setup (Eliminates reliance on asset links)
+        let audioCtx = null;
+        let crowdNode = null;
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            createCrowdAtmosphere();
+        }
+
+        function createCrowdAtmosphere() {
+            // Generate pseudo white-noise for roaring stadium crowd backdrop
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            const whiteNoise = audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+            whiteNoise.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(350, audioCtx.currentTime); // Deep stadium drone resonance
+
+            crowdNode = audioCtx.createGain();
+            crowdNode.gain.setValueAtTime(0.12, audioCtx.currentTime); // Sustained ambient volume
+
+            whiteNoise.connect(filter);
+            filter.connect(crowdNode);
+            crowdNode.connect(audioCtx.destination);
+            whiteNoise.start();
+        }
+
+        function playWhistleSound() {
+            if (!audioCtx) return;
+            // High pitch piercing tone layered over a rapid flutter envelope
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1100, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(1150, audioCtx.currentTime + 0.1);
+            osc.frequency.linearRampToValueAtTime(1080, audioCtx.currentTime + 0.3);
+
+            gainNode.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function boostCrowdCheer(isGoal) {
+            if (!crowdNode) return;
+            const now = audioCtx.currentTime;
+            if (isGoal) {
+                crowdNode.gain.cancelScheduledValues(now);
+                crowdNode.gain.setValueAtTime(0.12, now);
+                crowdNode.gain.linearRampToValueAtTime(0.5, now + 0.1); // Big eruption
+                crowdNode.gain.exponentialRampToValueAtTime(0.12, now + 4.0); // Smooth fall off
+            } else {
+                crowdNode.gain.cancelScheduledValues(now);
+                crowdNode.gain.setValueAtTime(0.12, now);
+                crowdNode.gain.linearRampToValueAtTime(0.3, now + 0.05); // Gasp
+                crowdNode.gain.exponentialRampToValueAtTime(0.12, now + 1.5);
+            }
+        }
+
+        // --- DOM RENDER INITS ---
+        function setupNationSelector() {
+            const container = document.getElementById('nation-selector');
+            NATIONS.forEach((nation, idx) => {
+                const card = document.createElement('div');
+                card.className = `nation-card ${idx === 0 ? 'selected' : ''}`;
+                card.innerHTML = `<span class="jersey-preview" style="background: linear-gradient(135deg, ${nation.primary} 50%, ${nation.secondary} 50%);"></span>${nation.name}`;
+                card.onclick = () => {
+                    document.querySelectorAll('.nation-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    selectedNation = nation;
+                };
+                container.appendChild(card);
+            });
+        }
+
+        // Interactive Difficulty Selector
+        document.querySelectorAll('.radio-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.radio-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedDifficulty = btn.getAttribute('data-diff');
+            };
+        });
+
+        // --- GAME SYSTEM LOGIC FLOW ---
+        function startMatch() {
+            initAudio();
+            nameInput = document.getElementById('player-name').value.trim() || "Striker";
+            menuScreen.classList.remove('active');
+            gameoverScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            
+            document.getElementById('hud-nation').innerText = selectedNation.name;
+            document.getElementById('hud-diff').innerText = selectedDifficulty.toUpperCase();
+            
+            currentScore = 0;
+            updateHudScore();
+            preparePenaltyKick();
+        }
+
+        function preparePenaltyKick() {
+            gameState = 'READY_TO_SHOOT';
+            // Reset configurations safely
+            ball.progress = 0;
+            ball.currentX = 400;
+            ball.currentY = 390;
+            
+            goalkeeper.x = goalkeeper.baseX;
+            goalkeeper.y = goalkeeper.baseY;
+            goalkeeper.state = 'IDLE';
+
+            // Blow standard pre-kick whistle trigger
+            playWhistleSound();
+            whistleAlert.classList.add('show');
+            
+            setTimeout(() => {
+                whistleAlert.classList.remove('show');
+                if (gameState === 'READY_TO_SHOOT') {
+                    gameState = 'AIMING';
+                }
+            }, 1100);
+        }
+
+        function triggerShot(finalTargetX, finalTargetY) {
+            if (gameState !== 'AIMING') return;
+            gameState = 'BALL_IN_FLIGHT';
+            
+            ball.targetX = finalTargetX;
+            ball.targetY = finalTargetY;
+            
+            calculateGoalkeeperAI();
+        }
+
+        function calculateGoalkeeperAI() {
+            // Determine goalkeeper logic matrix bounds based on picked setting
+            let diveAccuracyFactor = 0.4; // Easy covers less ground
+            if (selectedDifficulty === 'medium') diveAccuracyFactor = 0.65;
+            if (selectedDifficulty === 'hard') diveAccuracyFactor = 0.92;
+
+            // Randomizing dive intent vectors
+            const diveLeft = Math.random() < 0.5;
+            const diveHeightRand = goalTop + Math.random() * goalHeight;
+
+            // AI calculates target trajectory intersection based on reaction limits
+            if (Math.random() < diveAccuracyFactor) {
+                // Good reaction: dive accurately matching ball height and direction side
+                goalkeeper.targetX = ball.targetX;
+                goalkeeper.targetY = ball.targetY;
+            } else {
+                // Bad reaction: Dive wildly offline or make dynamic errors
+                goalkeeper.targetX = diveLeft ? goalLeft + 80 : goalLeft + goalWidth - 80;
+                goalkeeper.targetY = diveHeightRand;
+            }
+            goalkeeper.state = 'DIVING';
+        }
+
+        function resolveShotOutcome() {
+            // Check if ball went inside framework coordinates
+            const insideGoal = (ball.targetX >= goalLeft && ball.targetX <= goalLeft + goalWidth &&
+                                ball.targetY >= goalTop && ball.targetY <= goalTop + goalHeight);
+
+            // Check if goalkeeper box intercepted the final asset flight path bounds
+            const keeperBoxSize = (selectedDifficulty === 'hard') ? 70 : (selectedDifficulty === 'medium') ? 55 : 45;
+            const distanceToKeeper = Math.hypot(ball.targetX - goalkeeper.x, ball.targetY - (goalkeeper.y - 20));
+            const saved = distanceToKeeper < keeperBoxSize;
+
+            gameState = 'RESULT';
+
+            if (insideGoal && !saved) {
+                currentScore++;
+                updateHudScore();
+                boostCrowdCheer(true);
+                renderBanner("GOAL!!!", "#f4ca16");
+                setTimeout(preparePenaltyKick, 2000);
+            } else {
+                boostCrowdCheer(false);
+                const causeText = saved ? "SAVED BY THE KEEPER!" : "SHOT WIDE OUT OF BOUNDS!";
+                renderBanner(causeText, "#ff3333");
+                setTimeout(() => triggerGameOver(saved ? "Saved" : "Missed"), 2000);
+            }
+        }
+
+        function updateHudScore() {
+            document.getElementById('hud-score').innerText = currentScore;
+        }
+
+        function triggerGameOver(reason) {
+            gameState = 'GAMEOVER';
+            gameScreen.classList.remove('active');
+            gameoverScreen.classList.add('active');
+            
+            document.getElementById('final-score').innerText = currentScore;
+            document.getElementById('final-status-text').innerText = 
+                reason === "Saved" ? `The keeper denied your streak in the tournament!` : `The pressure got to you! You kicked it wide!`;
+            
+            saveToLeaderboard();
+            displayLeaderboard();
+        }
+
+        // --- SYSTEM LEADERBOARD LOCAL STORAGE CONTROLLER ---
+        function saveToLeaderboard() {
+            let board = JSON.parse(localStorage.getItem('wc_penalty_leaderboard')) || [];
+            board.push({
+                name: nameInput,
+                nation: selectedNation.name,
+                difficulty: selectedDifficulty,
+                score: currentScore,
+                date: new Date().toLocaleDateString()
+            });
+            // High score sorted descending
+            board.sort((a, b) => b.score - a.score);
+            // Cap entries array size
+            board = board.slice(0, 5);
+            localStorage.setItem('wc_penalty_leaderboard', JSON.stringify(board));
+        }
+
+        function displayLeaderboard() {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = "";
+            let board = JSON.parse(localStorage.getItem('wc_penalty_leaderboard')) || [];
+            
+            if(board.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No tournament history recorded yet!</td></tr>`;
+                return;
+            }
+
+            board.forEach((row, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(row.name)}</td>
+                    <td>${row.nation}</td>
+                    <td style="text-transform: capitalize;">${row.difficulty}</td>
+                    <td style="color:var(--primary-gold); font-weight:bold;">${row.score}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        // --- RENDER TEXT BANNER ON CANVAS ---
+        let bannerText = "";
+        let bannerColor = "#fff";
+        let displayBannerUntil = 0;
+
+        function renderBanner(text, color) {
+            bannerText = text;
+            bannerColor = color;
+            displayBannerUntil = Date.now() + 1800;
+        }
+
+        // --- DRAW LAYER LOOP & CONTROLS ---
+        function drawStadium() {
+            // Background Sky / Stadium Stands Gradient
+            let skyGrd = ctx.createLinearGradient(0, 0, 0, goalTop);
+            skyGrd.addColorStop(0, '#0a1128');
+            skyGrd.addColorStop(1, '#1c355e');
+            ctx.fillStyle = skyGrd;
+            ctx.fillRect(0, 0, canvas.width, goalTop);
+
+            // Render Dense Dynamic Crowd Behind Goal
+            for (let x = 10; x < canvas.width; x += 15) {
+                for (let y = 15; y < goalTop - 5; y += 15) {
+                    // Shimmer fan dot patterns mimicking flags flashing
+                    ctx.fillStyle = (Math.sin(x + y + Date.now()*0.005) > 0) ? selectedNation.primary : '#333';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Turf field pitch setup
+            let fieldGrd = ctx.createLinearGradient(0, goalTop, 0, canvas.height);
+            fieldGrd.addColorStop(0, '#1e722f');
+            fieldGrd.addColorStop(1, '#114e1d');
+            ctx.fillStyle = fieldGrd;
+            ctx.fillRect(0, goalTop, canvas.width, canvas.height - goalTop);
+
+            // Pitch mow line paths
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            for (let i = goalTop; i < canvas.height; i += 40) {
+                if ((i / 40) % 2 === 0) ctx.fillRect(0, i, canvas.width, 20);
+            }
+
+            // Draw White Goal Structure Frame
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 6;
+            ctx.shadowColor = 'rgba(0,0,0,0.4)';
+            ctx.shadowBlur = 4;
+            ctx.strokeRect(goalLeft, goalTop, goalWidth, goalHeight);
+            ctx.shadowBlur = 0; // reset
+
+            // Goal netting mesh lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.lineWidth = 1;
+            for (let x = goalLeft; x <= goalLeft + goalWidth; x += 15) {
+                ctx.beginPath(); ctx.moveTo(x, goalTop); ctx.lineTo(x, goalTop + goalHeight); ctx.stroke();
+            }
+            for (let y = goalTop; y <= goalTop + goalHeight; y += 12) {
+                ctx.beginPath(); ctx.moveTo(goalLeft, y); ctx.lineTo(goalLeft + goalWidth, y); ctx.stroke();
+            }
+
+            // Penalty box line hints
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(400, 390, 4, 0, Math.PI*2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+        }
+
+        function drawGoalkeeper() {
+            ctx.save();
+            // Smoothly ease Goalkeeper positions towards calculations
+            if (goalkeeper.state === 'DIVING') {
+                goalkeeper.x += (goalkeeper.targetX - goalkeeper.x) * 0.15;
+                goalkeeper.y += (goalkeeper.targetY - goalkeeper.y) * 0.15;
+            }
+
+            // Render Jersey Body Color (Representing Opposition Team Colors dynamically)
+            ctx.fillStyle = '#ffcc00'; // Global opposing goalie kit
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 5;
+
+            // Draw Head & Gloves Base
+            ctx.beginPath();
+            ctx.arc(goalkeeper.x, goalkeeper.y - 45, 12, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffdbac';
+            ctx.fill();
+
+            // Torso Shirt Body
+            ctx.fillStyle = '#222';
+            ctx.fillRect(goalkeeper.x - 18, goalkeeper.y - 33, 36, 35);
+
+            // Extended Arms
+            ctx.strokeStyle = '#222';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            if (goalkeeper.state === 'DIVING') {
+                // Point arms outwards reaching ball
+                ctx.beginPath(); ctx.moveTo(goalkeeper.x - 18, goalkeeper.y - 25); ctx.lineTo(goalkeeper.x - 40, goalkeeper.y - 40); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(goalkeeper.x + 18, goalkeeper.y - 25); ctx.lineTo(goalkeeper.x + 40, goalkeeper.y - 40); ctx.stroke();
+            } else {
+                // Standing Ready Outstretched arms
+                ctx.beginPath(); ctx.moveTo(goalkeeper.x - 18, goalkeeper.y - 25); ctx.lineTo(goalkeeper.x - 38, goalkeeper.y - 20); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(goalkeeper.x + 18, goalkeeper.y - 25); ctx.lineTo(goalkeeper.x + 38, goalkeeper.y - 20); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBallAndAimSystem() {
+            if (gameState === 'AIMING') {
+                // Pendulum sweep loop calculation logic
+                aimAngle += aimSpeed * aimDirection;
+                if (aimAngle > 1.1 || aimAngle < -1.1) {
+                    aimDirection *= -1; // Reverse angle flow bounds
+                }
+
+                // Compute virtual projection path point tracking
+                let endX = ball.x + Math.sin(aimAngle) * 260;
+                let endY = ball.y - Math.cos(aimAngle) * 260;
+
+                // Draw Vibrant Target Indicator Arrow
+                ctx.strokeStyle = varColor('--primary-gold');
+                ctx.lineWidth = 4;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(ball.x, ball.y - 10);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Target crosshair ring feedback
+                ctx.beginPath();
+                ctx.arc(endX, endY, 12, 0, Math.PI*2);
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+            }
+
+            if (gameState === 'BALL_IN_FLIGHT') {
+                ball.progress += 0.035; // Increment movement velocity steps
+                if (ball.progress >= 1) {
+                    ball.progress = 1;
+                    ball.currentX = ball.targetX;
+                    ball.currentY = ball.targetY;
+                    resolveShotOutcome();
+                } else {
+                    // Quadratic quadratic scaling curve emulation simulating trajectory distance
+                    ball.currentX = ball.x + (ball.targetX - ball.x) * ball.progress;
+                    ball.currentY = ball.y + (ball.targetY - ball.y) * ball.progress;
+                }
+            }
+
+            // Draw Physics Match Ball (Classic Soccer Hexagon Panel Elements)
+            ctx.save();
+            const currentRadius = ball.radius * (1 - ball.progress * 0.4); // Scale down depth perception perspective
+            ctx.beginPath();
+            ctx.arc(ball.currentX, ball.currentY, currentRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0,0,0,0.6)';
+            ctx.shadowBlur = 6;
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Simple panel cross overlay rotation simulation effect
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+            ctx.arc(ball.currentX, ball.currentY, currentRadius, 0, Math.PI, true);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawInterfaceBanners() {
+            if (Date.now() < displayBannerUntil) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                ctx.fillRect(0, canvas.height/2 - 50, canvas.width, 80);
+
+                ctx.font = 'bold 2rem sans-serif';
+                ctx.fillStyle = bannerColor;
+                ctx.textAlign = 'center';
+                ctx.fillText(bannerText, canvas.width/2, canvas.height/2 + 2);
+                ctx.restore();
+            }
+        }
+
+        function varColor(varName) {
+            return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        }
+
+        // --- MAIN ENGINE RENDERING HEARTBEAT TICK LOOP ---
+        function engineTick() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (gameState !== 'MENU' && gameState !== 'GAMEOVER') {
+                drawStadium();
+                drawGoalkeeper();
+                drawBallAndAimSystem();
+                drawInterfaceBanners();
+            }
+            
+            requestAnimationFrame(engineTick);
+        }
+
+        // --- USER INPUT KEYBOARD & SWIPE BINDINGS ---
+        function attemptDesktopShoot() {
+            if (gameState === 'AIMING') {
+                let finalX = ball.x + Math.sin(aimAngle) * 260;
+                let finalY = ball.y - Math.cos(aimAngle) * 260;
+                triggerShot(finalX, finalY);
+            }
+        }
+
+        // Desktop Space/Enter Click Handler
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                attemptDesktopShoot();
+            }
+        });
+        document.getElementById('shoot-btn').addEventListener('click', attemptDesktopShoot);
+
+        // Mobile Drag/Swipe Detection Logic Configuration
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== 'AIMING') return;
+            const t = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            touchStartX = t.clientX - rect.left;
+            touchStartY = t.clientY - rect.top;
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (gameState !== 'AIMING') return;
+            const t = e.changedTouches[0];
+            const rect = canvas.getBoundingClientRect();
+            const touchEndX = t.clientX - rect.left;
+            const touchEndY = t.clientY - rect.top;
+
+            // Calculate trajectory path tracking delta vectors
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            // Enforce swipe vector momentum limits to count as a kick forward
+            if (deltaY < -40) {
+                // Map screen coordinates linearly to goal depth vectors
+                let projectedTargetX = ball.x + (deltaX * 1.8);
+                let projectedTargetY = goalTop + (goalHeight / 2) + (deltaY * 0.5);
+
+                // Constrain targets gracefully around broad goal parameters
+                projectedTargetX = Math.max(goalLeft - 40, Math.min(goalLeft + goalWidth + 40, projectedTargetX));
+                projectedTargetY = Math.max(goalTop - 30, Math.min(goalTop + goalHeight + 30, projectedTargetY));
+
+                triggerShot(projectedTargetX, projectedTargetY);
+            }
+        }, { passive: true });
+
+        // Event Links Connection binds
+        document.getElementById('start-btn').onclick = startMatch;
+        document.getElementById('retry-btn').onclick = startMatch;
+
+        // --- RUN INITIALIZATION ---
+        setupNationSelector();
+        requestAnimationFrame(engineTick);
+    </script>
+</body>
+</html>
